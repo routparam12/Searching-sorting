@@ -1,0 +1,22 @@
+{
+  // NOTE: "name" must match the existing Worker in your Cloudflare account.
+  // If it differs, `wrangler deploy` creates a *new* Worker on a new URL
+  // instead of updating the one you already have.
+  "name": "searching-sorting",
+
+  "compatibility_date": "2026-08-24",
+
+  // This is an assets-only Worker: the Astro build is fully static, so there
+  // is no server entrypoint ("main") at all — Cloudflare just serves dist/.
+  //
+  // Pointing at ./dist is also what fixes the build error: wrangler reads
+  // .assetsignore from inside the directory it uploads, so it looks for
+  // dist/.assetsignore (which Astro copies from public/), never public/ itself.
+  "assets": {
+    "directory": "./dist",
+
+    // Astro emits no 404.html, so let Cloudflare return its plain 404 rather
+    // than pointing at a page that does not exist.
+    "not_found_handling": "none"
+  }
+}
