@@ -1,0 +1,5 @@
+# Read by Wrangler from inside the uploaded assets directory.
+# Astro copies public/* into dist/, which is how this file reaches dist/.assetsignore.
+# Build artifacts that must never be served as public assets:
+_worker.js
+_routes.json
