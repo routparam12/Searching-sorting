@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Astro build output
+.astro/
+dist/
+
+.claude/
+# Generated offline preview
+preview.html
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
