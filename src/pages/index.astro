@@ -1,0 +1,31 @@
+---
+/* Root landing page. Astro's i18n is configured with prefixDefaultLocale, so
+   every real page lives under /en/ or /hi/. This page just forwards, honouring
+   a remembered choice first, then the browser's own language. */
+import { DEFAULT_LANG } from '../i18n';
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="refresh" content={`0;url=/${DEFAULT_LANG}/`} />
+  <title>Algo Adda</title>
+  <script is:inline>
+    (function () {
+      var lang = 'en';
+      try {
+        var saved = localStorage.getItem('algoadda:lang');
+        if (saved === 'en' || saved === 'hi') lang = saved;
+        else if ((navigator.language || '').toLowerCase().startsWith('hi')) lang = 'hi';
+      } catch (e) { /* fall through to en */ }
+      location.replace('/' + lang + '/');
+    })();
+  </script>
+</head>
+<body>
+  <p style="font-family:system-ui;padding:24px">
+    Redirecting… <a href="/en/">English</a> · <a href="/hi/">Hinglish</a>
+  </p>
+</body>
+</html>

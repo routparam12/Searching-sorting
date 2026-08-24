@@ -1,0 +1,1 @@
+import{_ as i,m as e}from"./ui.BgtP56Y2.js";import"./hoisted.BB_MpUyd.js";const a=document.querySelector("[data-algo]");if(a){const o=a.dataset.lang==="hi"?(await i(async()=>{const{hi:t}=await import("./hi.BcRnr6iG.js");return{hi:t}},[])).hi:(await i(async()=>{const{en:t}=await import("./en.COFrXUHw.js");return{en:t}},[])).en;e(a,o)}

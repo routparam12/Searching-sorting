@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algo Adda — Sorting &amp; Searching, step by step</title>
+<script>
+(function(){try{var s=localStorage.getItem('algoadda:theme');
+document.documentElement.dataset.theme=s||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');}catch(e){}})();
+</script>
+<style>@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ══════════════════════════════════════════════════════════════
+   Theme tokens. Dark is the default; [data-theme="light"] swaps the
+   palette. Every colour used anywhere below is a token, so a theme
+   only has to redefine this block — nothing else.
+   ══════════════════════════════════════════════════════════════ */
+:root,
+:root[data-theme="dark"]{
+  --ink:#0e1120; --panel:#161a2c; --panel2:#1b2036; --edge:#272d4a;
+  --chalk:#edf0fc; --mute:#8b93bd;
+  --pet:#9d7bff; --torch:#ffc247; --flip:#ff5d7a; --lock:#3fd8c4;
+  --on-accent:#120a26;
+  --shadow:rgba(0,0,0,.4);
+  --faded-op:.24;
+
+  /* array bars */
+  --bar1:#333c66;  --bar2:#232a48;
+  --cmp1:#6a5220;  --cmp2:#3b3050;
+  --swp1:#7a2942;  --swp2:#3a2140;
+  --piv1:#3d2f6b;  --piv2:#262048;
+  --lok1:#1f7a72;  --lok2:#17544f;
+  --fnd1:#2ad3bd;  --fnd2:#17968a; --fnd-edge:#bffff4;
+
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+
+  /* Hootie — identical in both themes, she is her own thing */
+  --owl-body:#f2903a; --owl-dark:#bc5d1a; --owl-belly:#ffd9a8;
+  --owl-lens:#f7fbff; --owl-frame:#43260f; --owl-pupil:#2b1c10; --owl-beak:#ffc247;
+}
+
+:root[data-theme="light"]{
+  --ink:#f4f6fd; --panel:#ffffff; --panel2:#eceffa; --edge:#d5dbef;
+  --chalk:#161a2e; --mute:#5c6484;
+  --pet:#6b46d6; --torch:#a86a00; --flip:#d42a52; --lock:#0e8f80;
+  --on-accent:#ffffff;
+  --shadow:rgba(30,40,80,.16);
+  --faded-op:.42;
+
+  --bar1:#cbd3ee;  --bar2:#a9b4dc;
+  --cmp1:#ffe2a6;  --cmp2:#ffcb72;
+  --swp1:#ffc3ce;  --swp2:#ff97ad;
+  --piv1:#ded4ff;  --piv2:#c0b1f6;
+  --lok1:#a5ebe1;  --lok2:#6ed3c5;
+  --fnd1:#4ce3ce;  --fnd2:#10a897; --fnd-edge:#0b7a6d;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink);color:var(--chalk);font-family:var(--display);
+  background-image:linear-gradient(var(--edge) 1px,transparent 1px),linear-gradient(90deg,var(--edge) 1px,transparent 1px);
+  background-size:44px 44px;background-position:-1px -1px;
+  min-height:100vh;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 80% at 50% 0%,transparent 20%,var(--ink) 78%);}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 70px}
+a{color:var(--pet)}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid var(--torch);outline-offset:2px}
+
+/* ── top bar: brand · language · sound · theme ── */
+.chrome{position:relative;z-index:5;max-width:1180px;margin:0 auto;padding:14px 20px 0;
+  display:flex;align-items:center;gap:12px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--chalk);
+  font-weight:800;letter-spacing:-.02em;font-size:17px}
+.brand-dot{font-size:20px}
+.chrome-tools{display:flex;align-items:center;gap:8px}
+.langsw{display:flex;background:var(--panel);border:1px solid var(--edge);border-radius:9px;padding:2px;gap:2px}
+.langopt{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;text-decoration:none;
+  color:var(--mute);padding:5px 9px;border-radius:7px;transition:.15s}
+.langopt:hover{color:var(--chalk)}
+.langopt.on{background:var(--pet);color:var(--on-accent)}
+.iconbtn{width:34px;height:34px;display:grid;place-items:center;cursor:pointer;font-size:15px;line-height:1;
+  background:var(--panel);border:1px solid var(--edge);border-radius:9px;transition:.15s}
+.iconbtn:hover{border-color:var(--pet);transform:translateY(-1px)}
+
+/* ── header ── */
+.back{font-family:var(--mono);font-size:12px;text-decoration:none;letter-spacing:.04em}
+.back:hover{text-decoration:underline}
+.head h1{font-size:clamp(30px,5vw,50px);font-weight:800;letter-spacing:-.03em;margin:10px 0 2px;display:flex;gap:12px;align-items:center}
+.head-emoji{font-size:.8em}
+.tagline{margin:0;color:var(--mute);font-size:17px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:16px 0 0}
+.chips li{background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:5px 10px;font-family:var(--mono);font-size:11px;display:flex;gap:7px}
+.chips b{color:var(--mute);font-weight:400}
+.chips span{color:var(--torch)}
+
+/* ── setup ── */
+.setup{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:22px 0 6px;
+  background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.grow{flex:1 1 260px}
+.field span{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.field input{background:var(--ink);border:1px solid var(--edge);color:var(--chalk);border-radius:9px;
+  padding:11px 12px;font-family:var(--mono);font-size:15px;width:100%}
+.field:not(.grow) input{width:120px}
+.btn{background:var(--panel2);border:1px solid var(--edge);color:var(--chalk);border-radius:9px;
+  padding:11px 15px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover:not(:disabled){border-color:var(--pet);transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:var(--pet);border-color:var(--pet);color:var(--on-accent)}
+.err{flex-basis:100%;margin:2px 0 0;color:var(--flip);font-size:14px}
+
+/* ── layout ── */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:20px}
+.stage{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:18px 18px 14px;min-width:0;
+  --tilew:68px}
+
+/* ── speech + pet ── */
+.saylane{position:relative;height:80px}
+.say{position:absolute;left:0;bottom:12px;width:min(380px,100%);background:var(--panel2);
+  border:1px solid var(--edge);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.45;
+  transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
+.tail{position:absolute;bottom:-7px;width:12px;height:12px;background:var(--panel2);
+  border-right:1px solid var(--edge);border-bottom:1px solid var(--edge);transform:rotate(45deg) translateX(-4px)}
+.petlane{position:relative;height:84px}
+.pet{position:absolute;left:0;bottom:0;transition:transform .35s cubic-bezier(.34,1.3,.5,1)}
+.petbtn{background:none;border:0;padding:0;cursor:pointer;display:block;line-height:0}
+.petbtn:hover .owl{transform:scale(1.06)}
+.owl{display:block;transform-origin:40px 84px;transition:transform .2s}
+.owl-tilt{transform:rotate(var(--tilt,0deg));transform-origin:40px 60px;transition:transform .3s}
+
+/* idle life: a slow blink and a gentle breathing bob */
+.owl-eyes{transform-box:fill-box;transform-origin:center;animation:owl-blink 5.4s infinite}
+@keyframes owl-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.pet .owl{animation:owl-bob 3.4s ease-in-out infinite}
+@keyframes owl-bob{50%{transform:translateY(-3px)}}
+
+/* mood reactions */
+.pet[data-mood="swap"] .owl{animation:owl-hop .35s}
+@keyframes owl-hop{50%{transform:translateY(-10px) rotate(-4deg)}}
+.pet[data-mood="happy"] .owl-wing-l{animation:flap-l .55s}
+.pet[data-mood="happy"] .owl-wing-r{animation:flap-r .55s}
+.pet[data-mood="alert"] .owl-tuft-l,.pet[data-mood="alert"] .owl-tuft-r{animation:tuft .4s}
+@keyframes flap-l{50%{transform:rotate(-24deg) translateY(-3px)}}
+@keyframes flap-r{50%{transform:rotate(24deg) translateY(-3px)}}
+@keyframes tuft{50%{transform:translateY(-4px)}}
+.owl-wing-l{transform-box:fill-box;transform-origin:top right}
+.owl-wing-r{transform-box:fill-box;transform-origin:top left}
+.owl-tuft-l,.owl-tuft-r{transform-box:fill-box;transform-origin:bottom center}
+
+/* poke */
+.pet.poked .owl{animation:owl-spin .7s}
+@keyframes owl-spin{40%{transform:translateY(-14px) rotate(12deg)}70%{transform:translateY(-4px) rotate(-8deg)}}
+
+/* ── array track ── */
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(46px,var(--tilew));gap:9px;justify-content:center;align-items:end}
+.tile{position:relative;height:172px;transition:transform .2s,opacity .2s}
+.tile .bar{position:absolute;left:0;right:0;bottom:22px;height:var(--h);border-radius:9px 9px 3px 3px;
+  background:linear-gradient(180deg,var(--bar1),var(--bar2));border:1px solid var(--edge);transition:.22s}
+.tile .val{position:absolute;left:0;right:0;bottom:calc(22px + var(--h) - 27px);text-align:center;
+  font-family:var(--mono);font-size:15px;font-weight:600;z-index:2;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.stage.words .tile .val{font-size:12px}
+.tile .idx{position:absolute;left:0;right:0;bottom:0;text-align:center;font-family:var(--mono);
+  font-size:10px;color:var(--mute);text-decoration:none}
+.tile.faded{opacity:var(--faded-op)}
+.tile.gA .bar{border-bottom:3px solid var(--pet)}
+.tile.gB .bar{border-bottom:3px solid var(--torch)}
+.tile.cmp{transform:translateY(-9px)}
+.tile.cmp .bar{background:linear-gradient(180deg,var(--cmp1),var(--cmp2));border-color:var(--torch);box-shadow:0 0 0 2px rgba(255,194,71,.28)}
+.tile.piv .bar{border:2px dashed var(--pet);background:linear-gradient(180deg,var(--piv1),var(--piv2))}
+.tile.swp .bar,.tile.wrt .bar{background:linear-gradient(180deg,var(--swp1),var(--swp2));border-color:var(--flip);box-shadow:0 0 0 2px rgba(255,93,122,.3)}
+.tile.swp{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tile.lok .bar{background:linear-gradient(180deg,var(--lok1),var(--lok2));border-color:var(--lock)}
+.tile.lok .idx{color:var(--lock)}
+.tile.found .bar{background:linear-gradient(180deg,var(--fnd1),var(--fnd2));border-color:var(--fnd-edge);
+  box-shadow:0 0 0 3px rgba(63,216,196,.35);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(63,216,196,0)}}
+
+/* ── pointers ── */
+.ptrs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(46px,var(--tilew));gap:9px;justify-content:center;min-height:24px;margin-top:4px}
+.ptr{display:flex;gap:4px;justify-content:center;font-family:var(--mono);font-size:10px}
+.ptr b{padding:2px 5px;border-radius:5px;font-weight:600}
+.p-low{background:color-mix(in srgb,var(--pet) 22%,transparent);color:var(--pet)}
+.p-high{background:color-mix(in srgb,var(--flip) 20%,transparent);color:var(--flip)}
+.p-mid{background:color-mix(in srgb,var(--torch) 24%,transparent);color:var(--torch)}
+
+/* ── controls ── */
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.ctl{min-width:96px}
+.speed{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--mute);margin-left:auto}
+.speed input{accent-color:var(--pet);width:96px}
+.count{font-family:var(--mono);font-size:13px;color:var(--torch);min-width:74px;text-align:right}
+.bar{height:4px;background:var(--ink);border-radius:99px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pet),var(--torch));transition:width .25s}
+.hint{font-family:var(--mono);font-size:11px;color:var(--mute);margin:10px 0 0}
+kbd{background:var(--panel2);border:1px solid var(--edge);border-radius:4px;padding:1px 5px}
+
+/* ── side ── */
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:15px}
+.card h2{font-size:12px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--mute);
+  margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card p{margin:0 0 9px;font-size:14px;line-height:1.55}
+.card p:last-child{margin-bottom:0}
+.when{color:var(--mute)}
+.when b{color:var(--chalk)}
+.tagpill{background:var(--pet);color:var(--on-accent);border-radius:5px;padding:2px 7px;font-size:10px;letter-spacing:0;text-transform:none;white-space:nowrap}
+.code{list-style:none;counter-reset:l;margin:0;padding:0;font-family:var(--mono);font-size:11.5px;line-height:1.75}
+.code li{counter-increment:l;padding:1px 7px 1px 26px;position:relative;border-radius:5px;color:var(--mute);white-space:pre-wrap}
+.code li::before{content:counter(l);position:absolute;left:7px;opacity:.45}
+.code li.on{background:color-mix(in srgb,var(--pet) 18%,transparent);color:var(--chalk);box-shadow:inset 2px 0 0 var(--pet)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.stats div{background:var(--ink);border:1px solid var(--edge);border-radius:9px;padding:9px 4px;text-align:center}
+.stats dt{font-family:var(--mono);font-size:9px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.stats dd{margin:4px 0 0;font-family:var(--mono);font-size:19px;color:var(--torch)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px}
+.legend li{display:flex;align-items:center;gap:9px}
+.legend i{width:15px;height:15px;border-radius:5px;flex:none;border:1px solid var(--edge)}
+.k-cmp{background:var(--cmp1);border-color:var(--torch)!important}
+.k-swp{background:var(--swp1);border-color:var(--flip)!important}
+.k-piv{background:var(--piv1);border-color:var(--pet)!important}
+.k-lok{background:var(--lok1);border-color:var(--lock)!important}
+
+/* ── home / menu pages ── */
+.hero{padding:30px 0 8px;text-align:center}
+.hero .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--torch);margin:0}
+.hero h1{font-size:clamp(38px,7vw,74px);font-weight:800;letter-spacing:-.04em;line-height:1;margin:14px 0 0}
+.hero h1 em{font-style:normal;color:var(--pet)}
+.hero p{color:var(--mute);font-size:18px;max-width:560px;margin:16px auto 0}
+.herowl{margin:22px auto 0;display:flex;justify-content:center}
+.herowl .owl{animation:owl-bob 3.4s ease-in-out infinite}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:38px 0}
+.gate{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--edge);
+  border-radius:18px;padding:26px;transition:.18s}
+.gate:hover{border-color:var(--pet);transform:translateY(-3px)}
+.gate .big{font-size:40px}
+.gate h2{font-size:26px;margin:10px 0 6px;letter-spacing:-.02em}
+.gate p{color:var(--mute);margin:0;font-size:14.5px}
+.gate .n{font-family:var(--mono);font-size:11px;color:var(--torch);display:block;margin-top:12px}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:26px 0}
+.acard{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--edge);
+  border-radius:14px;padding:18px;transition:.18s}
+.acard:hover{border-color:var(--torch);transform:translateY(-3px)}
+.acard h3{margin:8px 0 4px;font-size:20px;letter-spacing:-.02em}
+.acard p{color:var(--mute);font-size:13.5px;margin:0 0 12px;line-height:1.45}
+.acard .cx{font-family:var(--mono);font-size:10.5px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.acard .cx b{color:var(--torch);font-weight:400}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin-top:40px;font-family:var(--mono)}
+
+@media(max-width:940px){.cols{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .tile{height:150px}
+  .track,.ptrs{grid-auto-columns:minmax(38px,54px);gap:6px}
+  .say{width:100%!important;transform:none!important}
+  .speed{margin-left:0}
+  .chrome{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── held key + temp buffer ── */
+.hold{position:absolute;left:70px;top:2px;background:var(--torch);color:#2a1d00;font-family:var(--mono);
+  font-size:14px;font-weight:600;padding:5px 9px;border-radius:8px;box-shadow:0 4px 14px var(--shadow)}
+.hold::before{content:attr(data-label);position:absolute;top:-14px;left:0;font-size:9px;color:var(--mute);letter-spacing:.08em}
+.tile.hole .bar{background:transparent;border:2px dashed var(--mute);opacity:.7}
+.tile.stale .bar{opacity:.38;filter:saturate(.3)}
+.tile.stale .val{opacity:.38}
+.temp{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px;
+  background:var(--ink);border:1px dashed var(--edge);border-radius:10px;padding:9px}
+.tlabel{font-family:var(--mono);font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
+.tcell{font-family:var(--mono);font-size:13px;background:var(--panel2);border:1px solid var(--edge);
+  border-radius:6px;padding:4px 9px}
+.tcell.done{opacity:.4}
+.tcell.on{background:var(--flip);border-color:var(--flip);color:var(--on-accent)}
+.pet > i{display:block}
+</style>
+</head><body>
+<div id="root"></div>
+<script>(()=>{var N={bubble:{slug:"bubble",kind:"sorting",emoji:"\u{1FAE7}",best:"O(n)",avg:"O(n\xB2)",worst:"O(n\xB2)",space:"O(1)",stable:"Stable"},selection:{slug:"selection",kind:"sorting",emoji:"\u{1F3AF}",best:"O(n\xB2)",avg:"O(n\xB2)",worst:"O(n\xB2)",space:"O(1)",stable:"Unstable"},insertion:{slug:"insertion",kind:"sorting",emoji:"\u{1F0CF}",best:"O(n)",avg:"O(n\xB2)",worst:"O(n\xB2)",space:"O(1)",stable:"Stable"},merge:{slug:"merge",kind:"sorting",emoji:"\u{1FA93}",best:"O(n log n)",avg:"O(n log n)",worst:"O(n log n)",space:"O(n)",stable:"Stable"},quick:{slug:"quick",kind:"sorting",emoji:"\u26A1",best:"O(n log n)",avg:"O(n log n)",worst:"O(n\xB2)",space:"O(log n)",stable:"Unstable"},heap:{slug:"heap",kind:"sorting",emoji:"\u{1F3D4}\uFE0F",best:"O(n log n)",avg:"O(n log n)",worst:"O(n log n)",space:"O(1)",stable:"Unstable"},linear:{slug:"linear",kind:"searching",emoji:"\u{1F526}",best:"O(1)",avg:"O(n)",worst:"O(n)",space:"O(1)",stable:"\u2014"},binary:{slug:"binary",kind:"searching",emoji:"\u2702\uFE0F",best:"O(1)",avg:"O(log n)",worst:"O(log n)",space:"O(1)",stable:"\u2014"}},Te=["bubble","selection","insertion","merge","quick","heap"],Oe=["linear","binary"],X=Te.map(e=>N[e]),Q=Oe.map(e=>N[e]);var s=(e,...a)=>({k:e,p:a});function J(e){let a=String(e).split(/[\s,]+/).filter(Boolean);if(!a.length)return{error:s("err.empty")};if(a.length>14)return{error:s("err.tooMany",14)};let t=a.every(c=>/^-?\d+(\.\d+)?$/.test(c));return{values:t?a.map(Number):a,numeric:t}}function A(e,a){if(typeof e=="number"&&typeof a=="number")return e<a?-1:e>a?1:0;let t=String(e).toLowerCase(),r=String(a).toLowerCase();return t<r?-1:t>r?1:e<a?-1:e>a?1:0}var g=(e,a)=>{let t=[];for(let r=e;r<=a;r++)t.push(r);return t};function C(e){return{a:[...e],sorted:[],steps:[],tag:s("tag.start"),c:0,s:0,w:0}}function B(e){return(a={})=>e.steps.push({array:[...e.a],sorted:[...e.sorted],compare:null,swap:null,write:null,active:[],groupA:[],groupB:[],pivot:null,cursor:null,pointers:null,found:null,hole:null,hold:null,temp:null,stale:[],mood:"idle",tag:e.tag,line:0,say:s(""),stats:{c:e.c,s:e.s,w:e.w},...a})}function Me(e){let a=C(e),t=B(a),r=a.a,c=r.length;t({say:s("bubble.intro"),line:0,cursor:0});for(let n=0;n<c-1;n++){a.tag=s("tag.pass",n+1);let l=!1;t({say:s("bubble.passStart",n+1,c-n-2,n),line:1,cursor:0});for(let o=0;o<c-n-1;o++)a.c++,t({compare:[o,o+1],cursor:o,say:s("bubble.compare",r[o],r[o+1]),line:2,mood:"think"}),A(r[o],r[o+1])>0?(t({compare:[o,o+1],cursor:o,say:s("bubble.swapNeeded",r[o],r[o+1]),line:3,mood:"alert"}),[r[o],r[o+1]]=[r[o+1],r[o]],a.s++,l=!0,t({swap:[o,o+1],cursor:o+1,say:s("bubble.swapDone"),line:4,mood:"swap"})):t({compare:[o,o+1],cursor:o,say:s("bubble.inOrder",r[o],r[o+1]),line:2,mood:"ok"});if(a.sorted.push(c-1-n),t({cursor:c-1-n,say:s("bubble.passEnd",n+1,r[c-1-n]),line:5,mood:"happy"}),!l){for(let o=0;o<c-1-n;o++)a.sorted.push(o);t({say:s("bubble.noSwaps"),line:6,mood:"happy"});break}}for(let n=0;n<c;n++)a.sorted.includes(n)||a.sorted.push(n);return a.tag=s("tag.done"),t({say:s("bubble.done",a.c,a.s),line:6,mood:"happy"}),a.steps}function Le(e){let a=C(e),t=B(a),r=a.a,c=r.length;t({say:s("selection.intro"),line:0,cursor:0});for(let n=0;n<c-1;n++){a.tag=s("tag.round",n+1);let l=n;t({active:g(n,c-1),pivot:l,cursor:n,say:s("selection.roundStart",n+1,n,r[n]),line:1,mood:"think"});for(let o=n+1;o<c;o++)a.c++,t({active:g(n,c-1),compare:[o,l],pivot:l,cursor:o,say:s("selection.compare",r[o],r[l]),line:2,mood:"think"}),A(r[o],r[l])<0&&(l=o,t({active:g(n,c-1),pivot:l,cursor:o,say:s("selection.newMin",r[o],o),line:3,mood:"alert"}));l!==n?(t({swap:[n,l],cursor:n,say:s("selection.swap",r[l],n,r[n]),line:4,mood:"swap"}),[r[n],r[l]]=[r[l],r[n]],a.s++):t({cursor:n,say:s("selection.alreadyMin",r[n]),line:4,mood:"ok"}),a.sorted.push(n),t({cursor:n,say:s("selection.lock",r[n]),line:5,mood:"happy"})}return a.sorted.push(c-1),a.tag=s("tag.done"),t({say:s("selection.done",a.c,a.s),line:5,mood:"happy"}),a.steps}function Ae(e){let a=C(e),t=B(a),r=a.a,c=r.length;a.sorted.push(0),t({say:s("insertion.intro"),line:0,cursor:0});for(let n=1;n<c;n++){a.tag=s("tag.insert",n);let l=r[n],o=n-1;for(t({active:g(0,n-1),cursor:n,compare:[n],say:s("insertion.pick",l,r.slice(0,n).join(", ")),line:1,mood:"think"}),t({active:g(0,n-1),cursor:n,hole:n,hold:l,say:s("insertion.lift",l,n),line:1,mood:"think"});o>=0&&A(r[o],l)>0;)a.c++,t({active:g(0,n),cursor:o,hole:o+1,hold:l,compare:[o],say:s("insertion.shift",r[o],l),line:2,mood:"alert"}),r[o+1]=r[o],a.w++,t({active:g(0,n),cursor:o,hole:o,hold:l,write:[o+1],say:s("insertion.shifted",o),line:3,mood:"swap"}),o--;o>=0?(a.c++,t({active:g(0,n),cursor:o,hole:o+1,hold:l,compare:[o],say:s("insertion.stop",r[o],l),line:2,mood:"ok"})):t({active:g(0,n),cursor:0,hole:0,hold:l,say:s("insertion.leftEdge",l),line:2,mood:"ok"}),r[o+1]=l,a.w++,a.sorted.push(n),t({write:[o+1],cursor:o+1,say:s("insertion.place",l,o+1),line:4,mood:"happy"})}return a.tag=s("tag.done"),t({say:s("insertion.done"),line:5,mood:"happy"}),a.steps}function Ee(e){let a=C(e),t=B(a),r=a.a,c=r.length;t({say:s("merge.intro"),line:0,cursor:0});function n(o,i,d){if(a.tag=s("tag.level",d),o>=i){t({active:[o],cursor:o,say:s("merge.single",r[o]),line:1,mood:"ok"});return}let p=o+i>>1;t({active:g(o,i),groupA:g(o,p),groupB:g(p+1,i),cursor:p,say:s("merge.split",o,i,p),line:2,mood:"think"}),n(o,p,d+1),n(p+1,i,d+1),l(o,p,i)}function l(o,i,d){let p=r.slice(o,i+1),u=r.slice(i+1,d+1),V=[],k=0,j=0;t({active:g(o,d),groupA:g(o,i),groupB:g(i+1,d),cursor:o,say:s("merge.mergeStart",p.join(", "),u.join(", ")),line:3,mood:"think"});let R=()=>({items:[...V],phase:"build"});for(;k<p.length&&j<u.length;)a.c++,t({active:g(o,d),compare:[o+k,i+1+j],cursor:o+k,temp:R(),say:s("merge.compare",p[k],u[j]),line:4,mood:"think"}),A(p[k],u[j])<=0?(V.push(p[k]),t({active:g(o,d),compare:[o+k],cursor:o+k,temp:R(),say:s("merge.take",p[k]),line:4,mood:"ok"}),k++):(V.push(u[j]),t({active:g(o,d),compare:[i+1+j],cursor:i+1+j,temp:R(),say:s("merge.take",u[j]),line:4,mood:"ok"}),j++);for(;k<p.length;)V.push(p[k++]);for(;j<u.length;)V.push(u[j++]);t({active:g(o,d),cursor:o,temp:R(),say:s("merge.drain",V.join(", ")),line:5,mood:"ok"});for(let v=0;v<V.length;v++)r[o+v]=V[v],a.w++,t({active:g(o,d),write:[o+v],cursor:o+v,stale:g(o+v+1,d),temp:{items:[...V],phase:"copy",at:v},say:s("merge.copy",V[v],o+v),line:6,mood:"swap"});t({active:g(o,d),cursor:o,say:s("merge.rangeDone",o,d),line:6,mood:"happy"})}n(0,c-1,1);for(let o=0;o<c;o++)a.sorted.push(o);return a.tag=s("tag.done"),t({say:s("merge.done"),line:6,mood:"happy"}),a.steps}function He(e){let a=C(e),t=B(a),r=a.a,c=r.length;t({say:s("quick.intro"),line:0,cursor:0});function n(o,i){let d=r[i],p=o-1;t({active:g(o,i),pivot:i,cursor:i,say:s("quick.pivotPick",o,i,d),line:1,mood:"think"});for(let u=o;u<i;u++)a.c++,t({active:g(o,i),pivot:i,compare:[u,i],cursor:u,say:s("quick.compare",r[u],d),line:3,mood:"think"}),A(r[u],d)<=0?(p++,p!==u?(t({active:g(o,i),pivot:i,swap:[p,u],cursor:u,say:s("quick.swapLeft",r[u],d,r[p]),line:4,mood:"swap"}),[r[p],r[u]]=[r[u],r[p]],a.s++):t({active:g(o,i),pivot:i,compare:[p],cursor:p,say:s("quick.alreadyLeft",r[u],d),line:4,mood:"ok"})):t({active:g(o,i),pivot:i,compare:[u],cursor:u,say:s("quick.stayRight",r[u],d),line:3,mood:"ok"});return t({active:g(o,i),pivot:i,swap:[p+1,i],cursor:p+1,say:s("quick.placePivot",d,p+1),line:5,mood:"swap"}),[r[p+1],r[i]]=[r[i],r[p+1]],a.s++,a.sorted.push(p+1),t({cursor:p+1,say:s("quick.pivotLocked",d,p+1),line:5,mood:"happy"}),p+1}function l(o,i){if(o>i)return;if(o===i){a.sorted.push(o),t({cursor:o,say:s("quick.single",r[o]),line:6,mood:"ok"});return}a.tag=s("tag.range",o,i);let d=n(o,i);l(o,d-1),l(d+1,i)}l(0,c-1);for(let o=0;o<c;o++)a.sorted.includes(o)||a.sorted.push(o);return a.tag=s("tag.done"),t({say:s("quick.done"),line:6,mood:"happy"}),a.steps}function Ce(e){let a=C(e),t=B(a),r=a.a,c=r.length;t({say:s("heap.intro"),line:0,cursor:0});function n(l,o){let i=o,d=2*o+1,p=2*o+2,u=[d,p].filter(V=>V<l);t({active:[o,...u],cursor:o,say:u.length?s("heap.children",o,r[o],u.join(" + ")):s("heap.leaf",o),line:1,mood:"think"}),d<l&&(a.c++,t({active:[o,...u],compare:[d,i],cursor:d,say:s("heap.cmpLeft",r[d],r[i]),line:2,mood:"think"}),A(r[d],r[i])>0&&(i=d)),p<l&&(a.c++,t({active:[o,...u],compare:[p,i],cursor:p,say:s("heap.cmpRight",r[p],r[i]),line:2,mood:"think"}),A(r[p],r[i])>0&&(i=p)),i!==o?(t({active:[o,...u],swap:[o,i],cursor:o,say:s("heap.swapChild",r[i],r[o]),line:3,mood:"swap"}),[r[o],r[i]]=[r[i],r[o]],a.s++,t({active:[o,i],cursor:i,say:s("heap.reheapify"),line:3,mood:"alert"}),n(l,i)):t({active:[o,...u],cursor:o,say:s("heap.parentOk",r[o]),line:3,mood:"ok"})}a.tag=s("tag.buildHeap");for(let l=(c>>1)-1;l>=0;l--)n(c,l);t({say:s("heap.built",r[0]),line:0,mood:"happy",cursor:0});for(let l=c-1;l>0;l--)a.tag=s("tag.extract",c-l),t({swap:[0,l],cursor:0,say:s("heap.extract",r[0],l),line:5,mood:"swap"}),[r[0],r[l]]=[r[l],r[0]],a.s++,a.sorted.push(l),t({cursor:l,say:s("heap.locked",r[l],l),line:6,mood:"happy"}),n(l,0);return a.sorted.push(0),a.tag=s("tag.done"),t({say:s("heap.done"),line:6,mood:"happy"}),a.steps}function Be(e,a){let t=C(e),r=B(t),c=t.a,n=c.length;t.tag=s("tag.scan"),r({say:s("linear.intro",a),line:0,cursor:0});for(let l=0;l<n;l++){if(t.c++,r({compare:[l],cursor:l,say:s("linear.check",l,c[l],a),line:1,mood:"think"}),A(c[l],a)===0)return t.tag=s("tag.found"),r({found:l,cursor:l,say:s("linear.found",a,l,t.c),line:1,mood:"happy"}),t.steps;r({cursor:l,say:s("linear.next"),line:1,mood:"ok"})}return t.tag=s("tag.notFound"),r({say:s("linear.notFound",a),line:2,mood:"sad"}),t.steps}function Pe(e,a){let t=e.every((d,p)=>p===0||A(e[p-1],d)<=0),r=C([...e].sort(A)),c=B(r),n=r.a,l=n.length;r.tag=s("tag.setup"),c({say:s(t?"binary.introSorted":"binary.introUnsorted"),line:0,mood:t?"ok":"alert",cursor:0});let o=0,i=l-1;for(r.tag=s("tag.search");o<=i;){let d=o+i>>1;if(c({active:g(o,i),pointers:{low:o,high:i,mid:null},cursor:o,say:s("binary.range",o,i),line:1,mood:"think"}),c({active:g(o,i),pointers:{low:o,high:i,mid:d},compare:[d],cursor:d,say:s("binary.mid",o,i,d,n[d]),line:3,mood:"think"}),r.c++,A(n[d],a)===0)return r.tag=s("tag.found"),c({found:d,pointers:{low:o,high:i,mid:d},cursor:d,say:s("binary.found",a,d,r.c),line:4,mood:"happy"}),r.steps;A(n[d],a)<0?(c({active:g(o,i),pointers:{low:o,high:i,mid:d},cursor:d,say:s("binary.goRight",n[d],a,d+1),line:5,mood:"alert"}),o=d+1):(c({active:g(o,i),pointers:{low:o,high:i,mid:d},cursor:d,say:s("binary.goLeft",n[d],a,d-1),line:6,mood:"alert"}),i=d-1)}return r.tag=s("tag.notFound"),c({say:s("binary.notFound",a),line:2,mood:"sad"}),r.steps}var Z={bubble:Me,selection:Le,insertion:Ae,merge:Ee,quick:He,heap:Ce,linear:Be,binary:Pe};var ee={idle:{pupil:'<circle cx="0" cy="0" r="5" fill="var(--owl-pupil)"/><circle cx="1.8" cy="-1.8" r="1.7" fill="#fff" opacity=".9"/>',brow:"",beak:"M-5 0h10l-5 8z",tilt:0},think:{pupil:'<circle cx="2.4" cy="-2.4" r="4.6" fill="var(--owl-pupil)"/><circle cx="4" cy="-4" r="1.5" fill="#fff" opacity=".9"/>',brow:'<path d="M-31 -15q5 -4 11 -2" /><path d="M20 -18q6 -1 11 3" />',beak:"M-4 0h8l-4 7z",tilt:-5},ok:{pupil:'<path d="M-6 2q6 -8 12 0" stroke="var(--owl-pupil)" stroke-width="3.2" fill="none" stroke-linecap="round"/>',brow:"",beak:"M-5 0h10l-5 8z",tilt:0},alert:{pupil:'<circle cx="0" cy="0" r="7" fill="var(--owl-pupil)" opacity=".18"/><circle cx="0" cy="0" r="3" fill="var(--owl-pupil)"/>',brow:'<path d="M-32 -18l12 6" /><path d="M32 -18l-12 6" />',beak:"M-5 0h10l-5 10z",tilt:0},swap:{pupil:'<ellipse cx="0" cy="0" rx="6" ry="4" fill="var(--owl-pupil)"/><circle cx="2" cy="-1.4" r="1.5" fill="#fff" opacity=".9"/>',brow:"",beak:"M-5 0h10l-5 9z",tilt:4},happy:{pupil:'<path d="M-7 3q7 -10 14 0" stroke="var(--owl-pupil)" stroke-width="3.4" fill="none" stroke-linecap="round"/>',brow:"",beak:"M-6 0h12l-6 9z",tilt:0},sad:{pupil:'<circle cx="0" cy="2.6" r="4.4" fill="var(--owl-pupil)"/><circle cx="1.4" cy="1" r="1.3" fill="#fff" opacity=".85"/>',brow:'<path d="M-32 -12l12 -5" /><path d="M32 -12l-12 -5" />',beak:"M-5 2h10l-5 -8z",tilt:0}},Xe=Object.keys(ee);function D(e,a=64){let t=ee[e]||ee.idle,r=Math.round(a*1.15);return`<svg class="owl" viewBox="0 0 80 92" width="${a}" height="${r}" aria-hidden="true">
+  <g class="owl-tilt" style="--tilt:${t.tilt}deg">
+
+    <!-- ear tufts -->
+    <path class="owl-tuft owl-tuft-l" d="M20 30 L13 7 L34 20 Z" fill="var(--owl-dark)"/>
+    <path class="owl-tuft owl-tuft-r" d="M60 30 L67 7 L46 20 Z" fill="var(--owl-dark)"/>
+
+    <!-- body -->
+    <ellipse cx="40" cy="50" rx="30" ry="34" fill="var(--owl-body)"/>
+    <ellipse cx="40" cy="50" rx="30" ry="34" fill="none" stroke="var(--owl-dark)" stroke-width="1.5" opacity=".55"/>
+
+    <!-- belly patch -->
+    <ellipse cx="40" cy="66" rx="19" ry="17" fill="var(--owl-belly)" opacity=".55"/>
+
+    <!-- wings -->
+    <path class="owl-wing owl-wing-l" d="M12 44q-5 16 3 28q7 4 8 -4q-4 -12 -3 -24z" fill="var(--owl-dark)"/>
+    <path class="owl-wing owl-wing-r" d="M68 44q5 16 -3 28q-7 4 -8 -4q4 -12 3 -24z" fill="var(--owl-dark)"/>
+
+    <!-- spectacles: lenses first, then the eyes on top -->
+    <g class="owl-specs">
+      <circle cx="27" cy="40" r="12.5" fill="var(--owl-lens)"/>
+      <circle cx="53" cy="40" r="12.5" fill="var(--owl-lens)"/>
+      <circle cx="27" cy="40" r="12.5" fill="none" stroke="var(--owl-frame)" stroke-width="3"/>
+      <circle cx="53" cy="40" r="12.5" fill="none" stroke="var(--owl-frame)" stroke-width="3"/>
+      <path d="M39.5 40h1" stroke="var(--owl-frame)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M14.5 38l-6 -3M65.5 38l6 -3" stroke="var(--owl-frame)" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- lens glare -->
+      <path d="M20 33a10 10 0 0 1 7 -5" stroke="#fff" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>
+      <path d="M46 33a10 10 0 0 1 7 -5" stroke="#fff" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round"/>
+    </g>
+
+    <g class="owl-eyes">
+      <g transform="translate(27,40)">${t.pupil}</g>
+      <g transform="translate(53,40)">${t.pupil}</g>
+    </g>
+
+    ${t.brow?`<g class="owl-brow" transform="translate(40,40)" stroke="var(--owl-dark)" stroke-width="3" stroke-linecap="round" fill="none">${t.brow}</g>`:""}
+
+    <!-- beak -->
+    <g transform="translate(40,54)"><path d="${t.beak}" fill="var(--owl-beak)" stroke="var(--owl-dark)" stroke-width="1" stroke-linejoin="round"/></g>
+
+    <!-- feet -->
+    <path d="M30 82v6M26 88h8M50 82v6M46 88h8" stroke="var(--owl-beak)" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>`}var de="algoadda:sfx",pe="algoadda:music",w=null,F=null,O=null,I=null,G=0,ie=e=>{try{return localStorage.getItem(e)==="1"}catch{return!1}},ue=(e,a)=>{try{localStorage.setItem(e,a?"1":"0")}catch{}},x={sfx:ie(de),music:ie(pe)},ae=!1,K=()=>{ae=!0};typeof window<"u"&&(addEventListener("pointerdown",K,{once:!0}),addEventListener("keydown",K,{once:!0}));function me(){if(!w){let e=window.AudioContext||window.webkitAudioContext;if(!e)return null;w=new e,F=w.createGain(),F.gain.value=.5,F.connect(w.destination),O=w.createGain(),O.gain.value=0,O.connect(F)}return w.state==="suspended"&&w.resume(),w}function M(e,a,{type:t="sine",vol:r=.2,at:c=0,glide:n=0,dest:l=null}={}){if(!w)return;let o=w.currentTime+c,i=w.createOscillator(),d=w.createGain();i.type=t,i.frequency.setValueAtTime(e,o),n&&i.frequency.exponentialRampToValueAtTime(Math.max(1,e+n),o+a),d.gain.setValueAtTime(1e-4,o),d.gain.exponentialRampToValueAtTime(r,o+.012),d.gain.exponentialRampToValueAtTime(1e-4,o+a),i.connect(d).connect(l||F),i.start(o),i.stop(o+a+.03)}var se={compare:()=>M(660,.07,{type:"triangle",vol:.07}),swap:()=>{M(300,.13,{type:"square",vol:.09,glide:140})},write:()=>M(430,.09,{type:"triangle",vol:.08}),lock:()=>{M(880,.16,{vol:.11}),M(1320,.14,{vol:.06,at:.05})},found:()=>[0,.09,.18,.3].forEach((e,a)=>M([660,880,1100,1320][a],.3,{vol:.11,at:e})),sad:()=>{M(400,.22,{type:"triangle",vol:.1}),M(300,.3,{type:"triangle",vol:.1,at:.16})},hoot:()=>{M(520,.17,{type:"sine",vol:.16,glide:-90}),M(430,.26,{type:"sine",vol:.14,at:.2,glide:-60})},click:()=>M(760,.05,{type:"triangle",vol:.06})};function W(e){!x.sfx||!ae||me()&&(se[e]||se.click)()}function ge(e){return e?e.found!==null&&e.found!==void 0?"found":e.mood==="sad"?"sad":e.swap?"swap":e.write?"write":e.mood==="happy"?"lock":e.compare?"compare":null:null}var le=[220,261.6,293.7,329.6,392,440,523.3,587.3],he=[0,2,4,2,5,4,2,0,3,5,7,5];function ce(){if(!w)return;let e=le[he[G%he.length]];M(e,1.5,{type:"sine",vol:.16,dest:O}),G%4===0&&M(e*1.5,1.9,{type:"sine",vol:.07,at:.06,dest:O}),G%8===0&&M(le[0]/2,2.6,{type:"triangle",vol:.09,dest:O}),G++}function fe(){!me()||I||(O.gain.cancelScheduledValues(w.currentTime),O.gain.setValueAtTime(O.gain.value,w.currentTime),O.gain.linearRampToValueAtTime(.5,w.currentTime+1.2),ce(),I=setInterval(ce,900))}function Re(){I&&(clearInterval(I),I=null),w&&O&&(O.gain.cancelScheduledValues(w.currentTime),O.gain.setValueAtTime(O.gain.value,w.currentTime),O.gain.linearRampToValueAtTime(0,w.currentTime+.5))}function be(){return K(),x.sfx=!x.sfx,ue(de,x.sfx),x.sfx&&W("click"),x.sfx}function ye(){return K(),x.music=!x.music,ue(pe,x.music),x.music?fe():Re(),x.music}function U(){ae&&x.music&&!I&&fe()}var m=e=>String(e).replace(/[&<>"]/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[a]),qe=new Set(["tag","err","ui","site","algo"]);function Y(e,a){if(!a)return"";if(typeof a=="string")return a;if(!a.k)return"";let t=a.k.split("."),r=qe.has(t[0])?e:e.say,c=t.reduce((n,l)=>n==null?n:n[l],r);return c==null?a.k:typeof c=="function"?c(...a.p||[]):String(c)}function Ne(e,a,t){let r=e.kind==="searching",c=a.algo[e.slug];return`
+<div class="wrap">
+  <header class="head">
+    <a class="back" href="${t}">${m(a.ui.backAll)}</a>
+    <h1><span class="head-emoji">${e.emoji}</span>${m(c.name)}</h1>
+    <p class="tagline">${m(c.tagline)}</p>
+    <ul class="chips">
+      <li><b>Best</b><span>${e.best}</span></li>
+      <li><b>Average</b><span>${e.avg}</span></li>
+      <li><b>Worst</b><span>${e.worst}</span></li>
+      <li><b>Space</b><span>${e.space}</span></li>
+      <li><b>Order</b><span>${e.stable}</span></li>
+    </ul>
+  </header>
+
+  <section class="setup">
+    <label class="field grow"><span>${m(a.ui.array)}</span>
+      <input id="arr" type="text" spellcheck="false" placeholder="3, 5, 10, 2, 18, 25" value="3, 5, 10, 2, 18, 25"></label>
+    ${r?`<label class="field"><span>${m(a.ui.target)}</span><input id="tgt" type="text" spellcheck="false" value="18"></label>`:""}
+    <button id="run" class="btn primary">${m(a.ui.visualise)}</button>
+    <button id="dice" class="btn">${m(a.ui.randomNums)}</button>
+    <button id="abc" class="btn">${m(a.ui.randomLetters)}</button>
+    <button id="wrd" class="btn">${m(a.ui.randomWords)}</button>
+    <p id="err" class="err" hidden></p>
+  </section>
+
+  <div class="cols">
+    <main class="stage" aria-live="polite">
+      <div class="saylane"><div id="say" class="say"><span id="saytext"></span><i id="tail" class="tail"></i></div></div>
+      <div class="petlane">
+        <div id="pet" class="pet">
+          <button id="petbtn" class="petbtn" title="${m(a.ui.pokeHint)}" aria-label="${m(a.ui.pokeHint)}">
+            <i id="petsvg">${D("idle")}</i>
+          </button>
+          <b id="hold" class="hold" data-label="${m(a.ui.keyLabel)}" hidden></b>
+        </div>
+      </div>
+      <div id="track" class="track"></div>
+      <div id="ptrs" class="ptrs"></div>
+      <div id="temp" class="temp" hidden></div>
+
+      <div class="controls">
+        <button id="prev" class="btn ctl">${m(a.ui.prev)}</button>
+        <button id="play" class="btn ctl primary">${m(a.ui.play)}</button>
+        <button id="next" class="btn ctl">${m(a.ui.next)}</button>
+        <label class="speed"><span>${m(a.ui.speed)}</span><input id="spd" type="range" min="1" max="10" value="5"></label>
+        <span id="count" class="count">0 / 0</span>
+      </div>
+      <div class="bar"><i id="fill"></i></div>
+      <p class="hint">${m(a.ui.kbdHint)}</p>
+    </main>
+
+    <aside class="side">
+      <section class="card">
+        <h2>${m(a.ui.petNote)}</h2>
+        <p>${m(c.idea)}</p>
+        <p class="when"><b>${m(a.ui.whenUse)}</b> ${m(c.when)}</p>
+      </section>
+      <section class="card">
+        <h2>${m(a.ui.code)} <span class="tagpill" id="tag">${m(a.tag.start)}</span></h2>
+        <ol class="code" id="code">${c.code.map(n=>`<li>${m(n)||"&nbsp;"}</li>`).join("")}</ol>
+      </section>
+      <section class="card">
+        <h2>${m(a.ui.counters)}</h2>
+        <dl class="stats">
+          <div><dt>${m(a.ui.comparisons)}</dt><dd id="sc">0</dd></div>
+          <div><dt>${m(a.ui.swaps)}</dt><dd id="ss">0</dd></div>
+          <div><dt>${m(a.ui.writes)}</dt><dd id="sw">0</dd></div>
+        </dl>
+      </section>
+      <section class="card">
+        <h2>${m(a.ui.legend)}</h2>
+        <ul class="legend">
+          <li><i class="k-cmp"></i>${m(a.ui.legCmp)}</li>
+          <li><i class="k-swp"></i>${m(a.ui.legSwp)}</li>
+          <li><i class="k-piv"></i>${m(a.ui.legPiv)}</li>
+          <li><i class="k-lok"></i>${m(a.ui.legLok)}</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>`}var Ie=["mango","apple","kiwi","peach","guava","plum","fig","lychee","banana","cherry","papaya","melon","grape","lemon"],we=(e,a)=>[...e].sort(()=>Math.random()-.5).slice(0,a);function $e(e,a){let t=N[e.dataset.algo],r=a||window.__ALGO_DICT__;if(!t||!r){e.textContent="Unknown algorithm";return}let c=e.dataset.home||"/";e.innerHTML=Ne(t,r,c);let n=h=>e.querySelector("#"+h),l=t.kind==="searching",o=[],i=0,d=null,p=new Map,u=-1,V=h=>{let b=n("err");b.textContent=Y(r,h),b.hidden=!1},k=()=>{let h=J(n("arr").value);if(h.error)return V(h.error);let b=null;if(l){let T=J(n("tgt").value);if(T.error||T.values.length!==1)return V({k:"err.targetOne"});if(T.numeric!==h.numeric)return V({k:"err.typeMismatch"});b=T.values[0]}n("err").hidden=!0;let H=[...new Set(h.values)].sort((T,y)=>String(T).toLowerCase()<String(y).toLowerCase()?-1:String(T).toLowerCase()>String(y).toLowerCase()?1:0);p=new Map(H.map((T,y)=>[T,30+(H.length<2?60:y/(H.length-1)*96)]));let L=Math.max(...h.values.map(T=>String(T).length)),E=L<=3?68:L<=6?84:104;e.querySelector(".stage").style.setProperty("--tilew",E+"px"),e.querySelector(".stage").classList.toggle("words",L>4),o=l?Z[t.slug](h.values,b):Z[t.slug](h.values),i=0,u=-1,q(),j()};function j(){let h=o[i];if(!h)return;let b=(y,f)=>y&&y.indexOf(f)>-1,H=h.active.length>0;n("track").innerHTML=h.array.map((y,f)=>{let S=["tile"];H&&!b(h.active,f)&&S.push("faded"),b(h.groupA,f)&&S.push("gA"),b(h.groupB,f)&&S.push("gB"),b(h.stale,f)&&S.push("stale"),h.hole===f&&S.push("hole"),b(h.compare,f)&&S.push("cmp"),b(h.swap,f)&&S.push("swp"),b(h.write,f)&&S.push("wrt"),h.pivot===f&&S.push("piv"),b(h.sorted,f)&&S.push("lok"),h.found===f&&S.push("found");let _=h.hole===f?42:p.get(y)||60;return`<div class="${S.join(" ")}" style="--h:${_.toFixed(0)}px">
+        <b class="val" title="${m(y)}">${h.hole===f?"":m(y)}</b><i class="bar"></i><u class="idx">${f}</u></div>`}).join("");let L=h.pointers;n("ptrs").innerHTML=h.array.map((y,f)=>{if(!L)return"<span></span>";let S=[];return L.low===f&&S.push("low"),L.high===f&&S.push("high"),L.mid===f&&S.push("mid"),`<span class="ptr">${S.map(_=>`<b class="p-${_}">${_}</b>`).join("")}</span>`}).join("");let E=n("hold");E.hidden=h.hold===null,E.textContent=h.hold===null?"":h.hold;let T=n("temp");if(T.hidden=!h.temp,h.temp&&(T.innerHTML=`<span class="tlabel">${m(r.ui.tempBuffer)}</span>`+h.temp.items.map((y,f)=>`<b class="${h.temp.phase==="copy"&&f===h.temp.at?"tcell on":f<(h.temp.at??-1)?"tcell done":"tcell"}">${m(y)}</b>`).join("")),n("saytext").textContent=Y(r,h.say),n("petsvg").innerHTML=D(h.mood),n("pet").dataset.mood=h.mood,n("tag").textContent=Y(r,h.tag),n("sc").textContent=h.stats.c,n("ss").textContent=h.stats.s,n("sw").textContent=h.stats.w,[...n("code").children].forEach((y,f)=>y.classList.toggle("on",f===h.line)),n("count").textContent=`${i+1} / ${o.length}`,n("fill").style.width=(i+1)/o.length*100+"%",n("prev").disabled=i===0,n("next").disabled=i===o.length-1,R(h.cursor),i!==u){u=i;let y=ge(h);y&&W(y)}}function R(h){let b=n("track").children,H=b[h==null?0:Math.min(h,b.length-1)];if(!H)return;let L=H.offsetLeft+H.offsetWidth/2;n("pet").style.transform=`translateX(${L}px) translateX(-50%)`;let E=n("say"),y=E.parentElement.clientWidth-E.offsetWidth,f=Math.max(0,Math.min(L-E.offsetWidth/2,y));E.style.transform=`translateX(${f}px)`,n("tail").style.left=Math.max(14,Math.min(L-f,E.offsetWidth-14))+"px"}let v=h=>{let b=i+h;if(b<0||b>=o.length){h>0&&q();return}i=b,j()},q=()=>{clearInterval(d),d=null,n("play").textContent=r.ui.play,n("play").classList.add("primary")},oe=()=>{if(U(),d)return q();i===o.length-1&&(i=0,j()),n("play").textContent=r.ui.pause,n("play").classList.remove("primary"),d=setInterval(()=>v(1),1100-n("spd").value*100)},ne=null,re=()=>{W("hoot");let h=n("pet");h.classList.remove("poked"),h.offsetWidth,h.classList.add("poked"),n("saytext").textContent=r.petTips[Math.floor(Math.random()*r.petTips.length)],clearTimeout(ne),ne=setTimeout(()=>{let b=o[i];b&&(n("saytext").textContent=Y(r,b.say))},3600)};n("run").onclick=k,n("dice").onclick=()=>{let h=Array.from({length:7},()=>1+Math.floor(Math.random()*60));n("arr").value=h.join(", "),l&&(n("tgt").value=String(h[3])),k()},n("abc").onclick=()=>{let h=we("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),7);n("arr").value=h.join(", "),l&&(n("tgt").value=h[3]),k()},n("wrd").onclick=()=>{let h=we(Ie,6);n("arr").value=h.join(", "),l&&(n("tgt").value=h[3]),k()},n("prev").onclick=()=>{q(),v(-1)},n("next").onclick=()=>{U(),q(),v(1)},n("play").onclick=oe,n("petbtn").onclick=()=>{U(),re()},n("spd").oninput=()=>{d&&(clearInterval(d),d=setInterval(()=>v(1),1100-n("spd").value*100))},n("arr").onkeydown=h=>{h.key==="Enter"&&k()},l&&(n("tgt").onkeydown=h=>{h.key==="Enter"&&k()}),document.addEventListener("keydown",h=>{/^(INPUT|TEXTAREA)$/.test(h.target.tagName)||(h.key==="ArrowRight"&&(q(),v(1),h.preventDefault()),h.key==="ArrowLeft"&&(q(),v(-1),h.preventDefault()),h.key===" "&&(oe(),h.preventDefault()),(h.key==="p"||h.key==="P")&&(U(),re()))}),window.addEventListener("resize",()=>{let h=o[i];h&&R(h.cursor)}),k()}var We="algoadda:theme",te=()=>document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");function De(e){document.documentElement.dataset.theme=e;try{localStorage.setItem(We,e)}catch{}return e}var ve=()=>De(te()==="dark"?"light":"dark");var Se={code:"en",label:"English",short:"EN",htmlLang:"en",site:{brand:"Algo Adda",title:"Algo Adda \u2014 Sorting & Searching, step by step",desc:"Understand sorting and searching step by step \u2014 with Hootie the owl.",kicker:"One step. One reason. Every time.",heroA:"Watch an algorithm",heroEm:"actually run",heroSub:"Type in your own array, press Next, and Hootie explains the reason behind every single move \u2014 the way a senior walks a junior through it.",sorting:"Sorting",searching:"Searching",sortingBlurb:"Put scattered elements in order. Compare, swap, shift \u2014 you see all of it.",searchingBlurb:"Hunt for one value in an array. Watch a single move wipe out half the list.",sortingPick:"Pick one. Type your array. Then keep pressing Next.",searchingPick:"Enter a target and watch the algorithm hunt it down.",nAlgos:e=>`${e} algorithms \u2192`,foot:"Numbers, letters or whole words \u2014 all three work. Max 14 elements.",home:"\u2190 home",average:"average",space:"space"},ui:{backAll:"\u2190 all algorithms",array:"Array",target:"Looking for",visualise:"Visualise it",randomNums:"\u{1F3B2} Numbers",randomLetters:"\u{1F524} Letters",randomWords:"\u{1F4AC} Words",prev:"\u25C0 Back",play:"\u25B6 Auto",pause:"\u275A\u275A Pause",next:"Next \u25B6",speed:"Speed",kbdHint:"Keyboard: \u2190 \u2192 to step, Space to auto-play, P to poke Hootie",petNote:"Hootie\u2019s note",whenUse:"When to use it \u2014",code:"Code",counters:"Counters",comparisons:"Comparisons",swaps:"Swaps",writes:"Writes",legend:"What the colours mean",legCmp:"Being compared",legSwp:"Swap / write",legPiv:"Pivot or minimum",legLok:"Locked in final place",tempBuffer:"temp buffer",keyLabel:"key",themeToLight:"Switch to light mode",themeToDark:"Switch to dark mode",language:"Language",sfxOn:"Sound effects: on",sfxOff:"Sound effects: off",musicOn:"Music: on",musicOff:"Music: off",pokeHint:"Poke Hootie"},err:{empty:"The array is empty. Enter numbers, letters or words, separated by commas.",tooMany:e=>`Maximum ${e} elements. Any more and nothing stays readable on screen.`,targetOne:"Put exactly one value in the target box.",typeMismatch:"Target and array must be the same type \u2014 either both numbers, or both text."},tag:{start:"Start",done:"Done",pass:e=>`Pass ${e}`,round:e=>`Round ${e}`,insert:e=>`Insert ${e}`,level:e=>`Level ${e}`,range:(e,a)=>`Range ${e}\u2013${a}`,buildHeap:"Build Heap",extract:e=>`Extract ${e}`,scan:"Scan",found:"Found",notFound:"Not found",setup:"Setup",search:"Search"},algo:{bubble:{name:"Bubble Sort",tagline:"The big element slowly bubbles its way to the end",idea:"Compare adjacent elements and swap them when they are out of order. After every pass, one more element has reached its final home.",when:"Never reach for this in a real project. It exists to teach \u2014 nothing explains the idea of a swap better.",code:["for i = 0 \u2026 n-2:                 // one pass","  for j = 0 \u2026 n-i-2:             // the unsorted part","    compare a[j] and a[j+1]","    if a[j] > a[j+1]:","      swap(a[j], a[j+1])","  // largest element is now fixed at the end","  if no swap happened this pass \u2192 break"]},selection:{name:"Selection Sort",tagline:"Find the smallest, bring it forward, lock it down",idea:"Find the minimum of the remaining part and swap it to the front. Exactly one swap per round.",when:"When writing is expensive (flash memory, for example) \u2014 it performs at most n-1 swaps.",code:["for i = 0 \u2026 n-2:","  min = i","  for j = i+1 \u2026 n-1:","    if a[j] < a[min]: min = j","  swap(a[i], a[min])","  // a[i] is now in its final position"]},insertion:{name:"Insertion Sort",tagline:"Exactly how you sort cards in your hand",idea:"Keep the left side always sorted. Pick up the next element and slide it into its correct slot, shifting the bigger ones right.",when:"The fastest thing going for small or nearly-sorted arrays. That is why Timsort runs it on small chunks internally.",code:["for i = 1 \u2026 n-1:","  key = a[i];  j = i-1","  while j >= 0 and a[j] > key:","    a[j+1] = a[j];  j--","  a[j+1] = key","  // a[0..i] is sorted now"]},merge:{name:"Merge Sort",tagline:"Split it, sort it, stitch it back",idea:"Keep halving the array. A single element is sorted by definition. Then merge two sorted pieces into one sorted run.",when:"When you need the worst case to stay fast, or you are sorting a linked list. You pay for it in extra memory.",code:["mergeSort(lo, hi):","  if lo >= hi: return          // single element","  mid = (lo + hi) / 2          // split down the middle","  mergeSort(lo, mid);  mergeSort(mid+1, hi)","  merge: smaller of the two fronts goes first","  whatever is left over is appended","  copy the temp buffer back into the array"]},quick:{name:"Quick Sort",tagline:"Pick a pivot, split the world in two",idea:"Choose a pivot. Everything smaller goes left, everything bigger goes right. The pivot lands on its final spot, then you repeat on both halves.",when:"The fastest in-place sort in practice. The worst case only shows up when the pivot is always an extreme value.",code:["quickSort(lo, hi):","  pivot = a[hi]                // last element","  i = lo - 1                   // boundary of the smaller part","  for j = lo \u2026 hi-1:","    if a[j] <= pivot: i++; swap(a[i], a[j])","  swap(a[i+1], a[hi])          // pivot to its final spot","  quickSort(lo, i);  quickSort(i+2, hi)"]},heap:{name:"Heap Sort",tagline:"Float the biggest to the top, then throw it to the back",idea:"Turn the array into a Max Heap \u2014 every parent bigger than its children. The root is always the largest, so send it to the end and shrink the heap.",when:"When you want a guaranteed O(n log n) and no extra memory. It is not cache-friendly, so it feels slower than Quick Sort.",code:["buildMaxHeap: i = n/2-1 \u2026 0 \u2192 heapify(i, n)","heapify(i, size):  children = 2i+1, 2i+2","  largest = max(a[i], a[2i+1], a[2i+2])","  if largest != i: swap \u2192 heapify(largest)","","for end = n-1 \u2026 1:","  swap(a[0], a[end]);  heapify(0, end)"]},linear:{name:"Linear Search",tagline:"Check them one by one, stop when you hit it",idea:"Start at index 0 and compare every element to the target. Return the index on a hit, -1 otherwise.",when:"Unsorted data, a small array, or a one-off lookup \u2014 you save the cost of sorting first.",code:["for i = 0 \u2026 n-1:","  if a[i] == target: return i","return -1                        // not found"]},binary:{name:"Binary Search",tagline:"Throw away half the array at every step",idea:"Look at the middle of a sorted array. If the target is smaller, drop the right half; if bigger, drop the left. Every comparison halves the search space.",when:"Always, on sorted data. Even a million elements only take about 20 comparisons.",code:["// precondition: the array must be sorted","low = 0;  high = n-1","while low <= high:","  mid = (low + high) / 2","  if a[mid] == target: return mid","  if a[mid] < target: low = mid + 1","  else: high = mid - 1"]}},say:{bubble:{intro:"Bubble Sort is as simple as it gets: compare the two neighbours, swap if they are the wrong way round. After each pass the biggest element has reached the end. \u{1FAE7}",passStart:(e,a,t)=>`Pass ${e} begins. We only look at index 0 through ${a} \u2014 the last ${t} are already locked.`,compare:(e,a)=>`${e} and ${a} \u2014 compare the two.`,swapNeeded:(e,a)=>`${e} > ${a}, wrong order. They have to swap.`,swapDone:"Swapped. The bigger one has bubbled a step further along.",inOrder:(e,a)=>`${e} \u2264 ${a} \u2014 already in order. No swap needed.`,passEnd:(e,a)=>`Pass ${e} is done. ${a} is locked into its final place. \u2705`,noSwaps:"Not a single swap in the whole pass \u2014 which means the array was already sorted. That is Bubble Sort\u2019s O(n) best case.",done:(e,a)=>`Sorted. That took ${e} comparisons and ${a} swaps. \u{1F389}`},selection:{intro:"Selection Sort: each round, find the smallest element in what is left and bring it to the front. Only one swap per round.",roundStart:(e,a,t)=>`Round ${e}. For now assume index ${a} holding ${t} is the smallest. Now we check everything after it.`,compare:(e,a)=>`${e} against the current minimum ${a}.`,newMin:(e,a)=>`${e} is smaller. The new minimum is index ${a}.`,swap:(e,a,t)=>`The round\u2019s minimum is ${e}. Swap it with ${t} at index ${a}.`,alreadyMin:e=>`${e} was already the smallest \u2014 swap saved. \u{1F60E}`,lock:e=>`${e} is locked into its final position. \u2705`,done:(e,a)=>`Sorted! Notice \u2014 ${e} comparisons but only ${a} swaps. That is why Selection Sort earns its keep when writes are expensive.`},insertion:{intro:"Insertion Sort is just sorting cards in your hand. Treat the left side as sorted, and slide each new element into its right slot.",pick:(e,a)=>`Now pick up ${e}. The left part [${a}] is already sorted.`,lift:(e,a)=>`${e} is lifted out \u2014 index ${a} is now an empty hole. We shuffle that hole backwards.`,shift:(e,a)=>`${e} > ${a} \u2014 so ${a} belongs before it. Shift ${e} one step right.`,shifted:e=>`Shifted. The hole has moved to index ${e}.`,stop:(e,a)=>`${e} \u2264 ${a} \u2014 stop right here. The hole is exactly where ${a} belongs.`,leftEdge:e=>`We hit the left edge of the array \u2014 ${e} is the smallest so far.`,place:(e,a)=>`${e} goes into index ${a}. The left side is sorted again. \u2705`,done:"Sorted! On an almost-sorted array this hits O(n) \u2014 which is why it wins on small or nearly-ordered data."},merge:{intro:"Merge Sort is divide and conquer: keep splitting the array in half until single elements are left, then stitch the sorted pieces back together.",single:e=>`[${e}] is a single element \u2014 and a single element is always sorted.`,split:(e,a,t)=>`Split range ${e}\u2013${a} down the middle: ${e}\u2013${t} and ${t+1}\u2013${a}.`,mergeStart:(e,a)=>`Now merge the two sorted pieces: [${e}] and [${a}].`,compare:(e,a)=>`${e} vs ${a} \u2014 which is smaller? That one goes into the buffer first.`,take:e=>`${e} is smaller \u2192 into the buffer.`,drain:e=>`One side is empty \u2014 the rest just gets appended. Buffer ready: [${e}].`,copy:(e,a)=>`Buffer \u2192 index ${a} gets ${e}. (The faded boxes ahead are still old values; they get overwritten too.)`,rangeDone:(e,a)=>`Range ${e}\u2013${a} is sorted now. \u2705`,done:"Sorted! O(n) work per level across log n levels \u2014 hence O(n log n) in every case. The cost is O(n) extra space."},quick:{intro:"Quick Sort: choose a pivot, push everything smaller to its left and everything bigger to its right. The pivot lands on its final spot, then repeat on both sides.",pivotPick:(e,a,t)=>`Range ${e}\u2013${a}. Let us make the last element, ${t}, the pivot.`,compare:(e,a)=>`Compare ${e} against the pivot ${a}.`,swapLeft:(e,a,t)=>`${e} \u2264 ${a}, so it belongs on the left. Swap it with ${t}.`,alreadyLeft:(e,a)=>`${e} \u2264 ${a}, and it is already in the right place. Boundary moves up one.`,stayRight:(e,a)=>`${e} > ${a} \u2014 leave it on the right side.`,placePivot:(e,a)=>`Now bring the pivot ${e} to the boundary \u2014 swap with index ${a}.`,pivotLocked:(e,a)=>`Pivot ${e} is locked at its final position ${a}. Smaller on the left, bigger on the right. \u2705`,single:e=>`${e} is the only one left \u2014 it is already where it belongs. \u2705`,done:"Sorted! O(n log n) on average, but if the pivot is always the largest or smallest you get O(n\xB2). That is why real code picks a random or median pivot."},heap:{intro:"Heap Sort: first turn the array into a Max Heap (every parent bigger than its children). Then keep moving the root to the back \u2014 the root is always the largest.",children:(e,a,t)=>`Parent index ${e} (${a}) has children at index ${t}.`,leaf:e=>`Index ${e} has no children \u2014 it is a leaf node.`,cmpLeft:(e,a)=>`Left child ${e} vs ${a}.`,cmpRight:(e,a)=>`Right child ${e} vs ${a}.`,swapChild:(e,a)=>`Child ${e} is bigger than parent ${a} \u2014 swap, or the heap rule breaks.`,reheapify:"After the swap the subtree below might be broken \u2014 heapify again down there.",parentOk:e=>`Parent ${e} is already the biggest. Heap rule intact.`,built:e=>`The Max Heap is built. The root ${e} is now the largest element in the whole array.`,extract:(e,a)=>`Root ${e} is the largest \u2014 send it to index ${a}.`,locked:(e,a)=>`${e} is locked \u2705. The heap is down to ${a} now, and the root is wrong \u2014 heapify again.`,done:"Sorted! A guaranteed O(n log n) with O(1) space \u2014 none of the extra memory Merge Sort needs."},linear:{intro:e=>`Linear Search: walk from the start, one at a time, until ${e} turns up. Sorted or not makes no difference.`,check:(e,a,t)=>`Index ${e} holds ${a}. Is that ${t}?`,found:(e,a,t)=>`Yes! ${e} found at index ${a}. Took ${t} comparisons. \u{1F3AF}`,next:"Nope. Move along.",notFound:e=>`Checked the whole array, ${e} is nowhere in it. Return -1. That is the O(n) worst case.`},binary:{introSorted:"Binary Search has one precondition: the array must be sorted. Yours is, so off we go.",introUnsorted:"Hold on! Binary Search only works on a sorted array. I have sorted it for you first \u2014 now watch.",range:(e,a)=>`The current search area runs from index ${e} to ${a}.`,mid:(e,a,t,r)=>`Mid = (${e}+${a})/2 = ${t}. That holds ${r}.`,found:(e,a,t)=>`Got it! ${e} is at index ${a}. Only ${t} comparisons \u2014 \u{1F3AF}`,goRight:(e,a,t)=>`${e} < ${a}, so the target must be on the right. Blow away the left half. low = ${t}.`,goLeft:(e,a,t)=>`${e} > ${a}, so the target must be on the left. Blow away the right half. high = ${t}.`,notFound:e=>`low has run past high \u2014 the search area is gone. ${e} simply is not in the array. Return -1.`}},petTips:["Hoot! Try the same array on two different algorithms and watch the counters.","Psst \u2014 Binary Search only earns its speed on a sorted array.","Big-O describes how things grow, not how fast they are on 8 elements.","Stable sort = two equal values keep their original order. Handy when sorting by two keys.",'Try typing words instead of numbers. Sorting is just "compare and move" either way.',"Insertion Sort on already-sorted data is O(n). Give it a try!","Quick Sort is usually the fastest here \u2014 until the pivot goes badly wrong."]};var xe={code:"hi",label:"Hinglish",short:"HI",htmlLang:"hi-Latn",site:{brand:"Algo Adda",title:"Algo Adda \u2014 Sorting aur Searching, step by step",desc:"Sorting aur Searching ko step-by-step samjho \u2014 Hootie ke saath.",kicker:"Ek step. Ek reason. Har baar.",heroA:"Algorithm ko",heroEm:"chalte hue dekho",heroSub:"Apna array daalo, Next dabao, aur Hootie tumhe har move ka reason batayega \u2014 bilkul waise jaise senior apne junior ko samjhata hai.",sorting:"Sorting",searching:"Searching",sortingBlurb:"Bikhre hue elements ko order me lagao. Compare, swap, shift \u2014 sab kuch dikhega.",searchingBlurb:"Array me se ek value dhoondo. Dekho kaise ek chaal poora aadha hissa uda deti hai.",sortingPick:"Ek chuno. Apna array daalo. Phir Next dabate jao.",searchingPick:"Target daalo aur dekho algorithm usse kaise pakadta hai.",nAlgos:e=>`${e} algorithms \u2192`,foot:"Numbers, letters ya poore words \u2014 teeno chalte hain. Max 14 elements.",home:"\u2190 home",average:"average",space:"space"},ui:{backAll:"\u2190 saare algorithms",array:"Array",target:"Dhoondhna hai",visualise:"Visualise karo",randomNums:"\u{1F3B2} Numbers",randomLetters:"\u{1F524} Letters",randomWords:"\u{1F4AC} Words",prev:"\u25C0 Pichla",play:"\u25B6 Auto",pause:"\u275A\u275A Rok do",next:"Agla \u25B6",speed:"Speed",kbdHint:"Keyboard: \u2190 \u2192 step, Space auto-play, P se Hootie ko chhedo",petNote:"Hootie ka note",whenUse:"Kab use karein \u2014",code:"Code",counters:"Counters",comparisons:"Comparisons",swaps:"Swaps",writes:"Writes",legend:"Rang ka matlab",legCmp:"Compare ho raha hai",legSwp:"Swap / write",legPiv:"Pivot ya minimum",legLok:"Final jagah pe lock",tempBuffer:"temp buffer",keyLabel:"key",themeToLight:"Light mode pe jao",themeToDark:"Dark mode pe jao",language:"Bhasha",sfxOn:"Sound effects: on",sfxOff:"Sound effects: off",musicOn:"Music: on",musicOff:"Music: off",pokeHint:"Hootie ko chhedo"},err:{empty:"Array khaali hai. Numbers, letters ya words daalo, comma se alag karke.",tooMany:e=>`Zyada se zyada ${e} elements. Usse jyada me screen pe kuch dikhta nahi.`,targetOne:"Target me exactly ek value daalo.",typeMismatch:"Target aur array ek hi type ke hone chahiye \u2014 dono numbers ya dono text."},tag:{start:"Start",done:"Done",pass:e=>`Pass ${e}`,round:e=>`Round ${e}`,insert:e=>`Insert ${e}`,level:e=>`Level ${e}`,range:(e,a)=>`Range ${e}\u2013${a}`,buildHeap:"Build Heap",extract:e=>`Extract ${e}`,scan:"Scan",found:"Mil gaya",notFound:"Nahi mila",setup:"Setup",search:"Search"},algo:{bubble:{name:"Bubble Sort",tagline:"Bada element dheere-dheere end ki taraf bubble karta hai",idea:"Adjacent elements compare karo aur galat order me ho to swap. Har pass ke baad ek element apni final jagah pa leta hai.",when:"Real projects me kabhi mat use karna. Ye sirf sikhne ke liye hai \u2014 swap ka concept isse better koi nahi samjhata.",code:["for i = 0 \u2026 n-2:                 // ek pass","  for j = 0 \u2026 n-i-2:             // bacha hua hissa","    compare a[j] aur a[j+1]","    if a[j] > a[j+1]:","      swap(a[j], a[j+1])","  // sabse bada element end pe fix","  if is pass me koi swap nahi \u2192 break"]},selection:{name:"Selection Sort",tagline:"Sabse chhota dhoondo, aage laao, lock karo",idea:"Bache hue hisse ka minimum dhoondo aur usse shuruaat me swap kar do. Har round me exactly ek swap.",when:"Jab writing/swapping mehngi ho (jaise flash memory) \u2014 ye maximum n-1 swaps hi karta hai.",code:["for i = 0 \u2026 n-2:","  min = i","  for j = i+1 \u2026 n-1:","    if a[j] < a[min]: min = j","  swap(a[i], a[min])","  // a[i] ab final position pe"]},insertion:{name:"Insertion Sort",tagline:"Taash ke patte haath me sort karne jaisa",idea:"Left ka hissa hamesha sorted rakho. Naya element uthao aur usko sahi slot me ghusa do, baaki ko right shift karke.",when:"Chhote arrays aur nearly-sorted data pe sabse tez. Isiliye Timsort andar se chhote chunks pe yahi chalata hai.",code:["for i = 1 \u2026 n-1:","  key = a[i];  j = i-1","  while j >= 0 and a[j] > key:","    a[j+1] = a[j];  j--","  a[j+1] = key","  // a[0..i] ab sorted hai"]},merge:{name:"Merge Sort",tagline:"Todo, sort karo, phir jodo",idea:"Array ko aadha-aadha todte jao. Single element apne aap sorted hai. Phir do sorted tukdon ko compare karke ek sorted array me jodo.",when:"Jab worst case bhi guaranteed fast chahiye, ya linked list sort karni ho. Extra memory ki cost deni padegi.",code:["mergeSort(lo, hi):","  if lo >= hi: return          // single element","  mid = (lo + hi) / 2          // beech se todo","  mergeSort(lo, mid);  mergeSort(mid+1, hi)","  merge: dono taraf ka chhota element pehle","  bacha hua part seedha peeche","  temp ko wapas array me likho"]},quick:{name:"Quick Sort",tagline:"Pivot chuno, duniya ko do hisson me baanto",idea:"Ek pivot chuno. Usse chhote saare left me, bade right me. Pivot apni final jagah pa leta hai, phir dono halves pe wahi kaam.",when:"Practice me sabse tez in-place sort. Worst case tabhi aata hai jab pivot hamesha kinare ka element nikle.",code:["quickSort(lo, hi):","  pivot = a[hi]                // last element","  i = lo - 1                   // chhote hisse ki boundary","  for j = lo \u2026 hi-1:","    if a[j] <= pivot: i++; swap(a[i], a[j])","  swap(a[i+1], a[hi])          // pivot final jagah pe","  quickSort(lo, i);  quickSort(i+2, hi)"]},heap:{name:"Heap Sort",tagline:"Sabse bade ko upar laao, phir peeche phenk do",idea:"Array ko Max Heap banao \u2014 har parent apne children se bada. Root hamesha sabse bada hota hai, usko end me bhejo aur heap chhota kar do.",when:"Jab guaranteed O(n log n) bhi chahiye aur extra memory bhi nahi. Cache-friendly nahi hai, isliye Quick Sort se thoda slow lagta hai.",code:["buildMaxHeap: i = n/2-1 \u2026 0 \u2192 heapify(i, n)","heapify(i, size):  children = 2i+1, 2i+2","  largest = max(a[i], a[2i+1], a[2i+2])","  if largest != i: swap \u2192 heapify(largest)","","for end = n-1 \u2026 1:","  swap(a[0], a[end]);  heapify(0, end)"]},linear:{name:"Linear Search",tagline:"Ek-ek karke dekho, mil jaye to ruk jao",idea:"Index 0 se shuru karo aur har element ko target se compare karo. Mil gaya to index return, warna -1.",when:"Unsorted data, chhota array, ya jab sirf ek baar hi dhoondhna ho \u2014 sort karne ka time bachta hai.",code:["for i = 0 \u2026 n-1:","  if a[i] == target: return i","return -1                        // nahi mila"]},binary:{name:"Binary Search",tagline:"Har step me aadha array uda do",idea:"Sorted array ka mid dekho. Target chhota hai to right half hatao, bada hai to left half. Har comparison search area aadha kar deta hai.",when:"Sorted data pe hamesha. 10 lakh elements me bhi sirf ~20 comparisons lagte hain.",code:["// shart: array sorted hona chahiye","low = 0;  high = n-1","while low <= high:","  mid = (low + high) / 2","  if a[mid] == target: return mid","  if a[mid] < target: low = mid + 1","  else: high = mid - 1"]}},say:{bubble:{intro:"Bubble Sort ka funda simple hai: bagal-wale do elements compare karo, ulta ho to swap. Har pass ke baad sabse bada element end pe pahunch jaata hai. \u{1FAE7}",passStart:(e,a,t)=>`Pass ${e} shuru. Sirf index 0 se ${a} tak dekhenge \u2014 end ke ${t} element pehle se lock hain.`,compare:(e,a)=>`${e} aur ${a} \u2014 dono ko compare karo.`,swapNeeded:(e,a)=>`${e} > ${a}, order ulta hai. Swap karna padega.`,swapDone:"Swap done. Bada element ek kadam aage bubble kar gaya.",inOrder:(e,a)=>`${e} \u2264 ${a} \u2014 order sahi hai. Swap ki zarurat nahi.`,passEnd:(e,a)=>`Pass ${e} khatam. ${a} apni final jagah pe lock ho gaya. \u2705`,noSwaps:"Poore pass me ek bhi swap nahi hua \u2014 matlab array already sorted tha. Yahi Bubble Sort ka best case O(n) hai.",done:(e,a)=>`Ho gaya sorted. ${e} comparisons aur ${a} swaps lage. \u{1F389}`},selection:{intro:"Selection Sort: har round me bache hue hisse ka sabse chhota element dhoondo, aur usko aage laake fix kar do. Swap sirf ek baar per round.",roundStart:(e,a,t)=>`Round ${e}. Filhaal maan lo index ${a} ka ${t} hi sabse chhota hai. Ab iske aage check karenge.`,compare:(e,a)=>`${e} vs abhi ka minimum ${a}.`,newMin:(e,a)=>`${e} chhota nikla. Naya minimum index ${a} hai.`,swap:(e,a,t)=>`Round ka minimum ${e} hai. Isko index ${a} ke ${t} se swap karo.`,alreadyMin:e=>`${e} pehle se hi sabse chhota tha \u2014 swap bachaya. \u{1F60E}`,lock:e=>`${e} apni final position pe lock. \u2705`,done:(e,a)=>`Sorted! Note karo \u2014 comparisons ${e} the par swaps sirf ${a}. Isiliye jab writes mehngi ho, Selection Sort kaam aata hai.`},insertion:{intro:"Insertion Sort: taash ke patte sort karne jaisa. Left side ko sorted maano, aur har naye element ko uske sahi slot me ghusa do.",pick:(e,a)=>`Ab ${e} ko haath me uthao. Left wala hissa [${a}] already sorted hai.`,lift:(e,a)=>`${e} nikal liya \u2014 index ${a} ab khaali hai. Isi khaali jagah ko peeche khiskate jayenge.`,shift:(e,a)=>`${e} > ${a} \u2014 matlab ${a} isse pehle aayega. ${e} ko ek step right shift karo.`,shifted:e=>`Shift ho gaya. Khaali jagah ab index ${e} pe aa gayi.`,stop:(e,a)=>`${e} \u2264 ${a} \u2014 bas, yahin rukna hai. Khaali jagah hi ${a} ki sahi jagah hai.`,leftEdge:e=>`Array ka left kinara aa gaya \u2014 ${e} sabse chhota nikla.`,place:(e,a)=>`${e} ko index ${a} pe rakh diya. Left hissa ab bhi sorted hai. \u2705`,done:"Sorted! Almost-sorted array pe ye best case O(n) deta hai \u2014 isiliye chhote ya nearly-sorted data pe ye champion hai."},merge:{intro:"Merge Sort divide-and-conquer hai: array ko aadha-aadha todte jao jab tak single element na bache, phir sorted tukdon ko wapas jodo.",single:e=>`[${e}] akela element hai \u2014 akela element hamesha sorted hota hai.`,split:(e,a,t)=>`Range ${e}\u2013${a} ko beech se todo: ${e}\u2013${t} aur ${t+1}\u2013${a}.`,mergeStart:(e,a)=>`Ab do sorted tukde merge karenge: [${e}] aur [${a}].`,compare:(e,a)=>`${e} vs ${a} \u2014 chhota kaun? Wahi buffer me pehle jayega.`,take:e=>`${e} chhota hai \u2192 buffer me daalo.`,drain:e=>`Ek taraf khatam \u2014 bachi hui values seedha peeche jod do. Buffer taiyaar: [${e}].`,copy:(e,a)=>`Buffer se ${e} \u2192 index ${a}. (Aage ke dhundle box abhi purani values hain, wo bhi overwrite honge.)`,rangeDone:(e,a)=>`Range ${e}\u2013${a} ab sorted hai. \u2705`,done:"Sorted! Har level pe O(n) kaam aur log n levels \u2014 isiliye har case me O(n log n). Cost: O(n) extra space."},quick:{intro:"Quick Sort: ek pivot chuno, usse chhote saare left me aur bade right me bhejo. Pivot apni final jagah pe pahunch jaata hai, phir dono side pe wahi kaam repeat.",pivotPick:(e,a,t)=>`Range ${e}\u2013${a}. Last element ${t} ko pivot bana lete hain.`,compare:(e,a)=>`${e} ko pivot ${a} se compare karo.`,swapLeft:(e,a,t)=>`${e} \u2264 ${a}, ye left side me jayega. ${t} se swap.`,alreadyLeft:(e,a)=>`${e} \u2264 ${a}, aur ye already sahi jagah pe hai. Boundary ek aage.`,stayRight:(e,a)=>`${e} > ${a} \u2014 right side me hi rehne do.`,placePivot:(e,a)=>`Ab pivot ${e} ko boundary pe laao \u2014 index ${a} se swap.`,pivotLocked:(e,a)=>`Pivot ${e} apni final position ${a} pe lock. Left me sab chhote, right me sab bade. \u2705`,single:e=>`${e} akela bacha \u2014 ye already apni jagah pe hai. \u2705`,done:"Sorted! Average O(n log n), par agar pivot hamesha sabse bada/chhota nikle to O(n\xB2). Isiliye real code me random ya median pivot lete hain."},heap:{intro:"Heap Sort: pehle array ko Max Heap banao (har parent apne children se bada). Phir root ko end me bhejte jao \u2014 root hamesha sabse bada hota hai.",children:(e,a,t)=>`Parent index ${e} (${a}) ke children hain index ${t}.`,leaf:e=>`Index ${e} ka koi child nahi \u2014 leaf node hai.`,cmpLeft:(e,a)=>`Left child ${e} vs ${a}.`,cmpRight:(e,a)=>`Right child ${e} vs ${a}.`,swapChild:(e,a)=>`Child ${e} parent ${a} se bada hai \u2014 swap karo, warna heap rule tootega.`,reheapify:"Swap ke baad neeche wala subtree bigad sakta hai \u2014 wahan dobara heapify.",parentOk:e=>`Parent ${e} pehle se hi sabse bada hai. Heap rule intact.`,built:e=>`Max Heap ban gaya. Ab root ${e} poore array ka sabse bada element hai.`,extract:(e,a)=>`Root ${e} sabse bada hai \u2014 usse index ${a} pe bhej do.`,locked:(e,a)=>`${e} lock \u2705. Ab heap ka size ${a} rah gaya, aur root galat aa gaya \u2014 heapify dobara.`,done:"Sorted! O(n log n) guaranteed aur space O(1) \u2014 Merge Sort wali extra memory nahi lagti."},linear:{intro:e=>`Linear Search: shuru se ek-ek karke dekhte jao jab tak ${e} na mile. Array sorted ho ya na ho, farak nahi padta.`,check:(e,a,t)=>`Index ${e} pe ${a} hai. Kya ye ${t} hai?`,found:(e,a,t)=>`Haan! ${e} index ${a} pe mil gaya. ${t} comparisons lage. \u{1F3AF}`,next:"Nahi. Aage badho.",notFound:e=>`Poora array dekh liya, ${e} kahin nahi hai. Return -1. Yahi worst case O(n) hai.`},binary:{introSorted:"Binary Search ki pehli shart: array sorted hona chahiye. Tumhara array sorted hai, chalo shuru.",introUnsorted:"Ruko! Binary Search sirf sorted array pe chalta hai. Maine pehle array sort kar diya hai \u2014 ab dekho.",range:(e,a)=>`Abhi ka search area index ${e} se ${a} tak hai.`,mid:(e,a,t,r)=>`Mid = (${e}+${a})/2 = ${t}. Wahan ${r} hai.`,found:(e,a,t)=>`Mil gaya! ${e} index ${a} pe hai. Sirf ${t} comparisons \u2014 \u{1F3AF}`,goRight:(e,a,t)=>`${e} < ${a}, matlab target right side me hoga. Left ka aadha hissa uda do. low = ${t}.`,goLeft:(e,a,t)=>`${e} > ${a}, matlab target left side me hoga. Right ka aadha hissa uda do. high = ${t}.`,notFound:e=>`low, high se aage nikal gaya \u2014 search area khatam. ${e} array me hai hi nahi. Return -1.`}},petTips:["Hoot! Ek hi array ko do alag algorithms pe chalao aur counters compare karo.","Sun \u2014 Binary Search ki speed sirf sorted array pe milti hai.","Big-O growth batata hai, 8 elements pe kaun tez hai wo nahi.","Stable sort = do equal values ka original order bacha rehta hai. Do keys pe sort karte waqt kaam aata hai.",'Numbers ki jagah words try karo. Sorting dono me bas "compare aur move" hi hai.',"Already-sorted data pe Insertion Sort O(n) deta hai. Karke dekho!","Yahan Quick Sort aam taur pe sabse tez hai \u2014 jab tak pivot galat na nikle."]};var z={en:Se,hi:xe},Ve=["en","hi"],$=e=>String(e).replace(/[&<>"]/g,a=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[a]);function Fe(){let e=(location.hash.slice(2)||"").split("/").filter(Boolean);return{lang:Ve.includes(e[0])?e.shift():"en",parts:e}}var P=(e,a="")=>`#/${e}${a?"/"+a:"/"}`;function Ue(e,a){let t=z[e],r={themeToLight:t.ui.themeToLight,themeToDark:t.ui.themeToDark,sfxOn:t.ui.sfxOn,sfxOff:t.ui.sfxOff,musicOn:t.ui.musicOn,musicOff:t.ui.musicOff},c=a.join("/");return`<div class="chrome" data-chrome data-labels='${$(JSON.stringify(r))}'>
+    <a class="brand" href="${P(e)}"><span class="brand-dot">\u{1F989}</span>${$(t.site.brand)}</a>
+    <div class="chrome-tools">
+      <nav class="langsw">${Ve.map(n=>`<a class="langopt${n===e?" on":""}" href="${P(n,c)}">${z[n].short}</a>`).join("")}</nav>
+      <button class="iconbtn" data-sfx-toggle type="button">\u{1F507}</button>
+      <button class="iconbtn" data-music-toggle type="button">\u{1F3AC}</button>
+      <button class="iconbtn" data-theme-toggle type="button">\u2600\uFE0F</button>
+    </div>
+  </div>`}function ze(){let e=document.querySelector("[data-chrome]");if(!e)return;let a=JSON.parse(e.dataset.labels||"{}"),t=e.querySelector("[data-theme-toggle]"),r=e.querySelector("[data-sfx-toggle]"),c=e.querySelector("[data-music-toggle]"),n=()=>{let l=te()==="dark";t.textContent=l?"\u2600\uFE0F":"\u{1F319}",t.title=l?a.themeToLight:a.themeToDark,r.textContent=x.sfx?"\u{1F50A}":"\u{1F507}",r.title=x.sfx?a.sfxOn:a.sfxOff,c.textContent=x.music?"\u{1F3B5}":"\u{1F3AC}",c.title=x.music?a.musicOn:a.musicOff};t.onclick=()=>{ve(),n(),W("click")},r.onclick=()=>{be(),n()},c.onclick=()=>{ye(),n()},n()}var _e=e=>{let a=z[e];return`<div class="wrap">
+  <header class="hero">
+    <p class="kicker">${$(a.site.kicker)}</p>
+    <h1>${$(a.site.heroA)} <em>${$(a.site.heroEm)}</em></h1>
+    <p>${$(a.site.heroSub)}</p>
+    <div class="herowl">${D("happy",120)}</div>
+  </header>
+  <div class="menu">
+    <a class="gate" href="${P(e,"sorting")}"><span class="big">\u{1F5C2}\uFE0F</span><h2>${$(a.site.sorting)}</h2>
+      <p>${$(a.site.sortingBlurb)}</p><span class="n">${$(a.site.nAlgos(X.length))}</span></a>
+    <a class="gate" href="${P(e,"searching")}"><span class="big">\u{1F50D}</span><h2>${$(a.site.searching)}</h2>
+      <p>${$(a.site.searchingBlurb)}</p><span class="n">${$(a.site.nAlgos(Q.length))}</span></a>
+  </div>
+  <p class="foot">${$(a.site.foot)}</p></div>`},Ge=(e,a)=>{let t=z[e],r=a==="searching"?Q:X;return`<div class="wrap">
+  <header class="hero"><a class="back" href="${P(e)}">${$(t.site.home)}</a>
+    <h1>${$(a==="searching"?t.site.searching:t.site.sorting)}</h1>
+    <p>${$(a==="searching"?t.site.searchingPick:t.site.sortingPick)}</p></header>
+  <div class="cardgrid">${r.map(c=>`
+    <a class="acard" href="${P(e,`${c.kind}/${c.slug}`)}">
+      <span style="font-size:30px">${c.emoji}</span>
+      <h3>${$(t.algo[c.slug].name)}</h3><p>${$(t.algo[c.slug].tagline)}</p>
+      <span class="cx"><span><b>${c.avg}</b> ${$(t.site.average)}</span><span><b>${c.space}</b> ${$(t.site.space)}</span>${a==="searching"?"":`<span><b>${c.stable}</b></span>`}</span>
+    </a>`).join("")}</div></div>`};function je(){let e=document.getElementById("root"),{lang:a,parts:t}=Fe(),r=z[a];document.documentElement.lang=r.htmlLang,document.title=r.site.title,window.scrollTo(0,0);let c;if(!t.length)c=_e(a);else if(t.length===1)c=Ge(a,t[0]==="searching"?"searching":"sorting");else{let l=N[t[1]];if(!l){location.hash=P(a);return}c=`<div id="app" data-algo="${l.slug}" data-lang="${a}" data-home="${P(a,l.kind)}"></div>`}e.innerHTML=Ue(a,t)+c,ze();let n=document.getElementById("app");n&&$e(n,r)}addEventListener("hashchange",je);je();})();
+</script>
+</body></html>

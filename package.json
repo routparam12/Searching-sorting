@@ -1,0 +1,19 @@
+{
+  "name": "dsa-playground",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node build-preview.mjs",
+    "preview": "astro preview",
+    "preview:file": "node build-preview.mjs",
+    "typecheck": "tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler src/i18n/index.ts"
+  },
+  "dependencies": {
+    "astro": "^4.16.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.5",
+    "typescript": "^5.6.0"
+  }
+}

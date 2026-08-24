@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=/en/"><title>Algo Adda</title><script>
+    (function () {
+      var lang = 'en';
+      try {
+        var saved = localStorage.getItem('algoadda:lang');
+        if (saved === 'en' || saved === 'hi') lang = saved;
+        else if ((navigator.language || '').toLowerCase().startsWith('hi')) lang = 'hi';
+      } catch (e) { /* fall through to en */ }
+      location.replace('/' + lang + '/');
+    })();
+  </script></head> <body> <p style="font-family:system-ui;padding:24px">
+Redirecting… <a href="/en/">English</a> · <a href="/hi/">Hinglish</a> </p> </body></html>
